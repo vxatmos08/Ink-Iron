@@ -1,0 +1,26 @@
+﻿<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>Ink and Iron</title>
+<style>
+@font-face{font-family:Elite;src:url(elite.woff2)}@font-face{font-family:Prime;src:url(prime.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#100e09;color:#f8e6bc;font:16px Prime,monospace;overflow:hidden;user-select:none}canvas{display:block;touch-action:none}header,footer,aside{position:absolute;display:flex;align-items:center;gap:12px}header{top:26px;left:3%;font:36px Elite;text-shadow:0 2px 6px black}aside{right:3%;top:22px}button{font:inherit;color:inherit;cursor:pointer;background:#15140fe6;border:1px solid #e0c69570;border-radius:5px;min-height:44px;padding:0 14px;display:inline-flex;gap:10px;align-items:center;justify-content:center}button:hover{border-color:#ffefce;color:white}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}footer{bottom:5%;width:100%;flex-direction:column;pointer-events:none}#start{pointer-events:auto;background:#f2d79e;color:#231709;border:1px solid #ffedc6;box-shadow:0 4px 18px #0009;font:bold 17px Prime;padding:0 22px;height:54px}#start:hover{background:#ffedc1}small{text-shadow:1px 1px 3px black}#panel{position:absolute;right:3%;top:76px;background:#191812;border:1px solid #826e4e;padding:12px;width:min(340px,94%);max-height:65%;overflow:auto}#panel button{display:block;text-align:left;width:100%;margin-top:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}textarea{position:fixed;left:50%;top:35%;opacity:0;width:2px;height:2px;pointer-events:none;font-size:16px} [hidden]{display:none!important}#status{font:14px Prime;background:#17120cd9;padding:8px}#warn{position:absolute;bottom:0;background:#812}
+@media(max-width:600px){header{font-size:min(25px,5.7vw);top:25px;gap:4px}aside{top:15px;gap:5px}button{padding:0 10px}#status{font-size:12px}}
+
+#zoom{position:absolute;right:3%;top:calc(var(--vh,100dvh) - 74px);display:flex;border:1px solid #e0c69570;border-radius:6px;background:#15140ff2;overflow:hidden}
+#zoom button{padding:0;border:0;border-radius:0;background:none;width:44px;font-size:23px;touch-action:manipulation}
+#zoom button:hover{background:#ffffff16}#zoom button:disabled{opacity:.45;cursor:default}
+#zoom #reset{width:62px;font-size:16px;border-inline:1px solid #e0c69545}
+@media(max-width:740px){#zoom{top:72px}#panel{z-index:2}}
+@media(max-height:470px){#zoom{top:calc(var(--vh,100dvh) - 50px)}footer{bottom:4px;align-items:flex-start;padding-left:6px}#start{font-size:13px;padding:0 6px;height:44px}small{display:none}}
+
+#panel{z-index:5;width:min(410px,94%);padding:18px;border-radius:5px;max-height:calc(100dvh - 90px)}
+#panel p{font-size:14px;color:#cebfa3;line-height:1.35}
+#panel article{border-top:1px solid #90734a77;padding:6px 0}
+#panel summary{font-size:15px;padding:12px 2px;cursor:pointer;color:#ebc989}
+#panel details div{display:flex;gap:5px;flex-wrap:wrap}
+#panel details button{width:auto;flex:auto;text-align:center;padding:0 6px;font-size:14px;margin:0;background:#392f21}
+</style>
+<textarea id=input aria-label="Document" spellcheck=false autocapitalize=off autocorrect=off></textarea>
+<header><span id=brand>Ink and Iron</span><button id=closeDoc hidden aria-label="Close and file">✕</button><span id=status hidden></span></header>
+<aside><button id=files><svg viewBox="0 0 24 24"><path d="M2 6V4h8l3 3h9v13H2zM2 10h20"/></svg>Files</button><button id=sound aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2z"/><path id=waves d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button></aside>
+<div id=zoom role=group aria-label="View size"><button id=smaller aria-label="Zoom out">&minus;</button><button id=reset title="Reset view" aria-label="Reset view">100%</button><button id=larger aria-label="Zoom in">+</button></div>
+<div id=panel hidden></div><footer><button id=start><svg viewBox="0 0 20 20"><path d="M10 2v16M2 10h16"/></svg>Start new document</button><small>Drag to look around</small></footer><div id=warn></div><script type=module src=app.js></script></html>
+

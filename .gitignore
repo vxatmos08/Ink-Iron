@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.vercel/
+*.html
+!index.html
+*.jpg
+*.png
+app.js
+*.zip
+*.pdf
+*.docx
+.env*
+update.cjs
+test.cjs
+offline.cjs
+zoomtest.cjs
