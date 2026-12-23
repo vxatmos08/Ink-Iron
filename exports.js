@@ -1,4 +1,5 @@
-﻿import {letterPages} from './letter.js'
+import {blocks} from './photos.js'
+import {letterPages} from './letter.js'
 import {wordBlob} from './word.js'
 import {zipSync} from 'fflate'
 import {PDFDocument} from 'pdf-lib'
@@ -9,7 +10,7 @@ function png(canvas){
 async function download(d,type){
  const name='Ink-and-Iron-'+String(d.id).padStart(3,'0')
  let blob
- if(type==='md') blob=new Blob([d.text],{type:'text/markdown;charset=utf-8'})
+ if(type==='md') blob=new Blob([blocks(d).map(p=>typeof p==='string'?p:'\n\n![Photo]('+p.src+')\n\n').join('')],{type:'text/markdown;charset=utf-8'})
  else if(type==='docx') blob=await wordBlob(d)
  else {
   const pages=await letterPages(d)

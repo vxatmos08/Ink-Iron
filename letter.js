@@ -1,4 +1,5 @@
-﻿const W = 1240, H = 1754
+import {blocks,printPhoto,imageFor} from './photos.js'
+const W = 1240, H = 1754
 const margin = 132, lineHeight = 46, capacity = 29
 const bodyFont = '32px Prime, monospace'
 
@@ -94,7 +95,14 @@ export async function letterPages(d) {
   await Promise.all([document.fonts.load(bodyFont), document.fonts.load('52px Elite')])
   const measure = document.createElement('canvas').getContext('2d')
   measure.font = bodyFont
-  const rows = wrap(measure, d.text)
+  const rows=[]
+  for(const part of blocks(d)){
+    if(typeof part==='string'){rows.push(...wrap(measure,part));continue}
+    await imageFor(part).decode()
+    const span=Math.ceil(Math.min(620,900*part.h/part.w)/lineHeight)+1
+    while(rows.length%capacity+span>capacity)rows.push('')
+    rows.push({part,span},...Array(span-1).fill(''))
+  }
   const count = Math.ceil(rows.length / capacity)
   const pages = []
   const serial = String(d.id).padStart(5, '0')
@@ -121,6 +129,7 @@ export async function letterPages(d) {
     ctx.font = bodyFont
     ctx.fillStyle = '#302721'
     rows.slice(n * capacity, (n + 1) * capacity).forEach((row, i) => {
+      if(row.part)return printPhoto(ctx,row.part,margin,269+i*lineHeight,W-2*margin,(row.span-1)*lineHeight)
       ctx.globalAlpha = .92 + random() * .08
       ctx.fillText(row, margin, 294 + i * lineHeight, W - margin * 2)
     })

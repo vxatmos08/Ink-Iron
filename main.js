@@ -1,3 +1,4 @@
+import {makePhoto,printPhoto,imageFor} from './photos.js'
 import {archive} from './exports.js'
 ﻿import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -74,7 +75,7 @@ function bell(){for(let f of [1320,2627,3480]){let s=audio.createOscillator(),g=
 let docs=JSON.parse(localStorage.room14||'[]'),active,busy=false,writing=false,files=[],blanks=[],page=0,scroll=0,rows=[],line=0,col=0,cols=48,size=50
 let paper=texture(1200,1680,'#f3deb2',null,31),print=texture(1200,1680,'#f3deb2'),ctx=print.image.getContext('2d')
 for(let i=0;i<10;i++){let o=box(-3.08,.013+i*.019,.83,2.28,.022,2.97,paper,.009);o.rotation.y=.13+R()*.055;blanks.push(o)}
-const num=d=>String(d.id).padStart(3,'0'),title=d=>d.text.trim().split('\n')[0]||'Untitled'
+const num=d=>String(d.id).padStart(3,'0'),title=d=>d.text.replace(/[\ue000-\uf8ff]/g,'[Photo]').trim().split('\n')[0]||'Untitled'
 function cover(d){return texture(900,420,'#e1c79b',c=>{c.fillStyle='#912b1c';c.font='52px Elite';c.fillText('FILE  '+num(d),65,106);c.fillStyle='#43301b';c.font='36px Prime';c.fillText(d.date,580,99);c.fillRect(60,150,780,3);c.font='48px Elite';c.fillText(title(d).slice(0,26),60,257,775)},34)}
 function stack(){for(let o of files){scene.remove(o);o.material.map.dispose();o.material.dispose();o.geometry.dispose()}files=[]
 for(let d of docs.filter(d=>d!==active).slice(-10)){let o=box(3.15,.18+files.length*.061,1.22,2.34,.06,1.1,cover(d),.018);o.rotation.y=-.12+files.length%3*.04;o.userData.d=d;files.push(o)}}
@@ -96,17 +97,66 @@ y+=state.feed*(t-.2*Math.sin(b));z-=state.feed*(.2*(1-Math.cos(b))+Math.max(0,t-
 for(let k of [2*j,2*j+1]){a.setY(k,y);a.setZ(k,z)}}
 a.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere()}
 let reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
-function save(){try{localStorage.room14=JSON.stringify(docs);localStorage.open14=active?.id||''}catch{$('#warn').textContent='Storage full — copy your text before leaving.'}}
+function save(){try{localStorage.room14=JSON.stringify(docs);localStorage.open14=active?.id||'';$('#warn').textContent='';return true}catch{$('#warn').textContent='Storage full — copy your text before leaving.'}}
+function prune(d){
+ for(const k of Object.keys(d.photos||{}))if(!d.text.includes(k))delete d.photos[k]
+}
+async function pastePhoto(file){
+ const d=active
+ if(!d||!file)return
+ try{
+  const pic=await makePhoto(file)
+  if(active!==d||(!writing&&!busy))return
+  d.photos??={}
+  let n=0xe000
+  while(n<=0xf8ff&&(d.photos[String.fromCharCode(n)]||d.text.includes(String.fromCharCode(n))))n++
+  if(n>0xf8ff)throw Error()
+  const key=String.fromCharCode(n),old=d.text,a=input.selectionStart,b=input.selectionEnd
+  d.photos[key]=pic
+  input.setRangeText(key,a,b,'end')
+  d.text=input.value
+  if(!save()){
+   delete d.photos[key];d.text=input.value=old;input.setSelectionRange(a,b)
+   $('#warn').textContent='Browser storage full. Photo was not added.'
+   return
+  }
+  prune(d);save();layout();play(-1,.25)
+ }catch{$('#warn').textContent='Could not add this picture. Try a PNG or JPG.'}
+}
+document.addEventListener('paste',e=>{
+ if(!active)return
+ const file=Array.from(e.clipboardData.files).find(f=>f.type.startsWith('image/'))
+ if(file){e.preventDefault();pastePhoto(file)}
+})
+$('#addPhoto').onclick=()=>$('#photoFile').click()
+$('#photoFile').onchange=async e=>{
+ const file=e.target.files[0];e.target.value=''
+ input.focus();await pastePhoto(file)
+}
 function layout(){
 let s=active.text,caret=input.selectionDirection==='backward'?input.selectionStart:input.selectionEnd
 cols=innerWidth<620?26:48;size=1000/cols/.6;rows=[];line=0
 for(let i=0;i<=s.length;){let end=s.indexOf('\n',i);if(end<0)end=s.length;let next=end+1
+const pic=active.photos?.[s[i]]
+if(pic){
+ const span=Math.ceil(Math.min(395,790*pic.h/pic.w)/step())+1
+ while(rows.length%per()+span>=per())rows.push({i,s:''})
+ if(i<=caret)line=rows.length
+ for(let k=0;k<span;k++)rows.push({i,s:'',photo:k===0?pic:null,span})
+ i++;continue
+}
+for(let k=i+1;k<Math.min(end,i+cols+1);k++)if(active.photos?.[s[k]]){next=end=k;break}
 if(end-i>cols){end=i+cols;let sp=s.lastIndexOf(' ',end-1);if(sp>i)end=sp+1;next=end}
 if(i<=caret)line=rows.length;rows.push({i,s:s.slice(i,end)});i=next}
 col=caret-rows[line].i;page=Math.floor(line/per());scroll=line%per();paint(true)}
 const step=()=>Math.round(size*1.42),per=()=>Math.floor(1460/step()),xpos=i=>100+i*1000/cols
 function paint(move=false){ctx.drawImage(paper.image,0,0);ctx.font=size+'px Prime';let y=140
-for(let r of rows.slice(page*per(),(page+1)*per())){for(let j=0;j<r.s.length;j++){let k=j+r.i,x=xpos(j)
+for(let r of rows.slice(page*per(),(page+1)*per())){
+if(r.photo){
+ printPhoto(ctx,r.photo,100,y-size*.65,1000,(r.span-1)*step())
+ if(input.selectionStart<=r.i&&input.selectionEnd>r.i){ctx.fillStyle='#447d8855';ctx.fillRect(100,y-size*.65,1000,(r.span-1)*step())}
+}
+for(let j=0;j<r.s.length;j++){let k=j+r.i,x=xpos(j)
 if(k>=input.selectionStart&&k<input.selectionEnd){ctx.fillStyle='#859c99';ctx.fillRect(x,y-size,1000/cols,size*1.24)}
 ctx.fillStyle='rgba(22,14,9,'+(.78+.21*Math.abs(Math.sin(k*37)))+')';ctx.fillText(r.s[j],x,y+Math.sin(k)*1.45)}
 y+=step()}
@@ -115,7 +165,7 @@ let top=(140+step()*scroll)/400-2.1+.015
 if(writing){gsap.to(state,{top,duration:reduce?0:.19,overwrite:'auto'});gsap.to(guide.position,{x:xpos(col)/400-1.5,duration:reduce?0:move&&col===0?.23:.054,overwrite:true})}
 else{state.top=top;guide.position.x=xpos(col)/400-1.5}}
 let yaw=0,pitch=0
-function ui(on){displaySize();for(let s of ['footer','#brand','#files'])$(s).hidden=on;for(let s of ['#closeDoc','#status'])$(s).hidden=!on;$('#panel').hidden=true}
+function ui(on){$('#addPhoto').hidden=!on;displaySize();for(let s of ['footer','#brand','#files'])$(s).hidden=on;for(let s of ['#closeDoc','#status'])$(s).hidden=!on;$('#panel').hidden=true}
 function transition(open,file){busy=true;play(-1,.78);let pile=file?files.at(-1):blanks.at(-1),x=file?3.15:-3.08,z=file?1.22:.83,h=pile?pile.position.y+.043:.2
 let tl=gsap.timeline({onComplete(){busy=false;writing=open;if(open){input.focus();layout()}else{sheet.visible=false;active=null;stack();ui(false);save()}}})
 let target=state.top
@@ -125,6 +175,7 @@ flight(0);tl.set(state,{feed:1},1).to(state,{feed:1,top:target,duration:.76},1).
 else{writing=false;tl.to(sheet.scale,{x:.77,y:.77,z:.77,duration:1},.7);tl.to(state,{zoom:0,duration:1.57,ease:'power2.inOut'},0).to(state,{top:2.1,duration:.68},0).set(state,{feed:0},.69).to(sheet.position,{x,y:h,z,duration:1,ease:'power2.inOut'},.7).to(sheet.rotation,{x:-pi/2,z:file?-.12:.15,duration:1},.7).to(state,{fold:file?1:0,duration:.7},.78)}
 tl.timeScale(reduce?12:1)}
 function openDoc(d){if(busy||active)return;audio.resume();active=d||{id:Math.max(0,...docs.map(o=>o.id))+1,text:'',date:new Date().toLocaleDateString('en-GB')};if(!d)docs.push(active)
+for(const pic of Object.values(active.photos||{}))imageFor(pic).decode().then(()=>{if(active===d){paint();dirty=performance.now()+500}}).catch(()=>{})
 ui(true);input.value=active.text;input.focus();input.setSelectionRange(input.value.length,input.value.length);layout();save();stack();transition(true,!!d)}
 function closeDoc(){if(!writing)return;input.blur();let file=!!active.text.trim();if(!file)docs=docs.filter(d=>d!==active);transition(false,file)}
 $('#start').onclick=()=>openDoc();$('#closeDoc').onclick=closeDoc
@@ -152,7 +203,7 @@ for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEve
  showMode();resize();dirty=performance.now()+800
 })
 document.onkeydown=e=>{if(e.key==='Escape'){if(isFull()||performance.now()-exitedAt<350)return;closeDoc();$('#panel').hidden=true}else if(writing&&document.activeElement!==input)input.focus()}
-input.oninput=e=>{if(!active)return;audio.resume();let prev=line;active.text=input.value;save();layout();let k=e.data?.toUpperCase()||'',key=keys[k]
+input.oninput=e=>{if(!active)return;audio.resume();let prev=line;active.text=input.value;prune(active);save();layout();let k=e.data?.toUpperCase()||'',key=keys[k]
 if(key&&!reduce){gsap.killTweensOf(key.position);key.position.y=key.userData.rest??=key.position.y;gsap.to(key.position,{y:'-=0.05',duration:.045,yoyo:true,repeat:1})}
 if(prev!==line){play(.57,.25,.65);for(let i=0;i<8;i++)play(.75,.04,1.3,.29,i*.032);if(!reduce)gsap.fromTo(state,{shift:.27},{shift:0,duration:.31})}
 else{play([.58,1.19,1.51,1.86][Math.floor(R()*4)],.14,k===' '?.69:1);if(col===cols-5)bell()}
@@ -180,7 +231,8 @@ function resize(){let w=innerWidth,h=visualViewport?.height||innerHeight;documen
 window.onresize=resize;visualViewport?.addEventListener('resize',resize);resize()
 input.onkeydown=e=>{
 if(writing&&['ArrowUp','ArrowDown'].includes(e.key)&&!e.ctrlKey){
-e.preventDefault();let n=line+(e.key==='ArrowUp'?-1:1),r=rows[n],end=r?r.i+Math.min(col,r.s.length):n<0?0:input.value.length
+e.preventDefault();let n=line+(e.key==='ArrowUp'?-1:1),r=rows[n];while(r&&r.i===rows[line].i){n+=e.key==='ArrowUp'?-1:1;r=rows[n]}
+let end=r?r.i+Math.min(col,r.s.length):n<0?0:input.value.length
 let start=e.shiftKey?(input.selectionDirection==='backward'?input.selectionEnd:input.selectionStart):end
 input.setSelectionRange(Math.min(start,end),Math.max(start,end),start>end?'backward':'forward');layout()}}
 

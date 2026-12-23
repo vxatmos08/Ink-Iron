@@ -1,3 +1,4 @@
+import {blocks} from './photos.js'
 ﻿import { strToU8, zipSync } from "fflate";
 
 const mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -35,11 +36,30 @@ export async function wordBlob(d) {
   const details = paragraph(`No. ${String(d.id).padStart(4, "0")}   ·   ${d.date}`, {
     align: "right", size: 21, color: "79543B", after: 480
   });
-  const body = d.text.split(/\r\n?|\n/).map(line => paragraph(line)).join("");
-  const bytes = zipSync({
+  const media={},rels=[]
+  const body=blocks(d).map(p=>{
+    if(typeof p==='string')return p.split(/\r\n?|\n/).map(line=>paragraph(line)).join('')
+    const i=rels.length+1, name='media/photo'+i+'.jpg'
+    media['word/'+name]=Uint8Array.from(atob(p.src.split(',')[1]),v=>v.charCodeAt(0))
+    rels.push('<Relationship Id="img'+i+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="'+name+'"/>')
+    const scale=Math.min(4700000/p.w,3300000/p.h)
+    const dims='cx="'+Math.round(scale*p.w)+'" cy="'+Math.round(scale*p.h)+'"'
+    return `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing>
+    <wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+    <wp:extent ${dims}/><wp:docPr id="${i}" name="Photo ${i}"/>
+    <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+    <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+    <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+    <pic:nvPicPr><pic:cNvPr id="${i}" name="Photo"/><pic:cNvPicPr/></pic:nvPicPr>
+    <pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="img${i}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>
+    <pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ${dims}/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>
+    </pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`
+  }).join('')
+  media['word/_rels/document.xml.rels']=xml('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels.join('')+'</Relationships>')
+  const bytes = zipSync({ ...media,
     "[Content_Types].xml": xml(`
       <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-        <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+        <Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
         <Override PartName="/word/document.xml" ContentType="${mime}.main+xml"/>
       </Types>`),
     "_rels/.rels": xml(`
