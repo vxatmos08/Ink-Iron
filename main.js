@@ -129,7 +129,29 @@ ui(true);input.value=active.text;input.focus();input.setSelectionRange(input.val
 function closeDoc(){if(!writing)return;input.blur();let file=!!active.text.trim();if(!file)docs=docs.filter(d=>d!==active);transition(false,file)}
 $('#start').onclick=()=>openDoc();$('#closeDoc').onclick=closeDoc
 $('#files').onclick=()=>archive($('#panel'),docs,openDoc,title,num)
-document.onkeydown=e=>{if(e.key==='Escape'){closeDoc();$('#panel').hidden=true}else if(writing&&document.activeElement!==input)input.focus()}
+const fullButton=$('#fullscreen'),root=document.documentElement
+const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)
+let exitedAt=-Infinity
+function showMode(){
+ const full=isFull()
+ fullButton.title=fullButton.ariaLabel=full?'Exit fullscreen':'Enter fullscreen'
+ fullButton.querySelector('path').setAttribute('d',full?'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6':'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6')
+}
+fullButton.hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled)
+showMode()
+fullButton.onpointerdown=e=>e.preventDefault()
+fullButton.onclick=async()=>{
+ try{
+ if(isFull())await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+ else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
+ }catch{fullButton.title='Fullscreen unavailable in this browser'}
+ if(writing)input.focus({preventScroll:true})
+}
+for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,()=>{
+ if(!isFull())exitedAt=performance.now()
+ showMode();resize();dirty=performance.now()+800
+})
+document.onkeydown=e=>{if(e.key==='Escape'){if(isFull()||performance.now()-exitedAt<350)return;closeDoc();$('#panel').hidden=true}else if(writing&&document.activeElement!==input)input.focus()}
 input.oninput=e=>{if(!active)return;audio.resume();let prev=line;active.text=input.value;save();layout();let k=e.data?.toUpperCase()||'',key=keys[k]
 if(key&&!reduce){gsap.killTweensOf(key.position);key.position.y=key.userData.rest??=key.position.y;gsap.to(key.position,{y:'-=0.05',duration:.045,yoyo:true,repeat:1})}
 if(prev!==line){play(.57,.25,.65);for(let i=0;i<8;i++)play(.75,.04,1.3,.29,i*.032);if(!reduce)gsap.fromTo(state,{shift:.27},{shift:0,duration:.31})}

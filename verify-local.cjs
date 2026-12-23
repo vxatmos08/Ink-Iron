@@ -1,0 +1,35 @@
+﻿const {chromium}=require('playwright'),assert=require('assert')
+;(async()=>{
+const b=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']})
+try{
+const url=process.argv[2]||require('url').pathToFileURL(require('path').resolve('dist/index.html')).href
+const p=await b.newPage(),q=await b.newPage({viewport:{width:360,height:780}})
+for(const tab of [p,q]){tab.on('pageerror',console.error);tab.setDefaultTimeout(12000)}
+await p.bringToFront()
+console.log((await p.goto(url)).status())
+await p.waitForSelector('canvas')
+await p.click('#start')
+await p.waitForTimeout(2300)
+const requests=[]
+p.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.method())})
+await p.keyboard.type('Test letter 123')
+await p.click('#fullscreen')
+await p.waitForFunction(()=>!!document.fullscreenElement)
+await p.keyboard.press('Escape')
+if(await p.evaluate(()=>!!document.fullscreenElement))await p.click('#fullscreen')
+await p.waitForFunction(()=>!document.fullscreenElement)
+await p.waitForTimeout(500)
+assert(await p.isVisible('#closeDoc'))
+console.log('fullscreen passed',requests)
+await p.reload()
+await p.waitForSelector('canvas')
+assert.equal(await p.inputValue('textarea'),'Test letter 123')
+await q.bringToFront()
+await q.goto(url)
+await q.waitForSelector('canvas')
+await q.click('#files')
+assert((await q.textContent('#panel')).includes('No documents filed yet'))
+assert.equal(await q.evaluate(()=>localStorage.room14),null)
+console.log('Separate storage passed')
+}finally{await b.close()}
+})()

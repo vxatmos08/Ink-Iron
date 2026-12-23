@@ -17,10 +17,12 @@
 #panel summary{font-size:15px;padding:12px 2px;cursor:pointer;color:#ebc989}
 #panel details div{display:flex;gap:5px;flex-wrap:wrap}
 #panel details button{width:auto;flex:auto;text-align:center;padding:0 6px;font-size:14px;margin:0;background:#392f21}
+@media(max-width:460px){#files{font-size:0;gap:0}aside{gap:3px}aside button{padding:0 9px}}
+@media(max-width:350px){header{font-size:5vw}aside button{padding:0 7px}}
 </style>
 <textarea id=input aria-label="Document" spellcheck=false autocapitalize=off autocorrect=off></textarea>
 <header><span id=brand>Ink and Iron</span><button id=closeDoc hidden aria-label="Close and file">✕</button><span id=status hidden></span></header>
-<aside><button id=files><svg viewBox="0 0 24 24"><path d="M2 6V4h8l3 3h9v13H2zM2 10h20"/></svg>Files</button><button id=sound aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2z"/><path id=waves d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button></aside>
+<aside><button id=files aria-label="Files"><svg viewBox="0 0 24 24"><path d="M2 6V4h8l3 3h9v13H2zM2 10h20"/></svg>Files</button><button id=sound aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2z"/><path id=waves d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button><button id=fullscreen hidden aria-label="Enter fullscreen" title="Enter fullscreen"><svg viewBox="0 0 24 24"><path/></svg></button></aside>
 <div id=zoom role=group aria-label="View size"><button id=smaller aria-label="Zoom out">&minus;</button><button id=reset title="Reset view" aria-label="Reset view">100%</button><button id=larger aria-label="Zoom in">+</button></div>
 <div id=panel hidden></div><footer><button id=start><svg viewBox="0 0 20 20"><path d="M10 2v16M2 10h16"/></svg>Start new document</button><small>Drag to look around</small></footer><div id=warn></div><script type=module src=app.js></script></html>
 
